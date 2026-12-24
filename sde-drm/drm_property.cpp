@@ -282,6 +282,9 @@ DRMProperty DRMPropertyManager::GetPropertyEnum(const std::string &name) const {
   if (name == "frame_interval") { return DRMProperty::FRAME_INTERVAL; }
   if (name == "usecase_idx") { return DRMProperty::USECASE_IDX; }
   if (name == "brightness") { return DRMProperty::BRIGHTNESS; }
+#ifdef NX809J_NATIVE_DISPLAY
+  if (name == "zte_aod_bl") { return DRMProperty::ZTE_AOD_BL; }
+#endif
   if (name == "flush_sync_en") { return DRMProperty::FLUSH_SYNC_EN; }
   if (name == "hw_op_mode") { return DRMProperty::COMMIT_PATH; }
   if (name == "prefill_size") { return DRMProperty::PREFILL_SIZE; }

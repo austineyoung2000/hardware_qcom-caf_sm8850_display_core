@@ -1077,7 +1077,14 @@ struct CommonStackInfo {
   SprOverfetchLines spr_overfetch_lines = {};
   uint64_t expected_present_time = 0;
   uint32_t frame_interval = 0;
+#ifdef NX809J_NATIVE_DISPLAY
+  // Keep the stock trailing word for the ZTE AOD connector property.
+  uint32_t zte_aod_backlight = 0;
+#endif
 };
+#ifdef NX809J_NATIVE_DISPLAY
+static_assert(sizeof(CommonStackInfo) == 112, "NX809J stock CommonStackInfo size changed");
+#endif
 
 struct LayerStackInfo {
   uint32_t app_layer_count = 0;      // Total number of app layers. Must not be 0.

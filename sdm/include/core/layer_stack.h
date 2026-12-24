@@ -639,7 +639,14 @@ struct LayerStack {
   uint64_t expected_present_time = 0;  //!< Expected Present timestamp for current frame.
 
   uint32_t frame_interval_ns = 0;  //!< Frame Interval for current frame.
+#ifdef NX809J_NATIVE_DISPLAY
+  // A16 NX809J stock SDM consumes the trailing word at offset 124.
+  uint32_t zte_aod_backlight = 0;
+#endif
 };
+#ifdef NX809J_NATIVE_DISPLAY
+static_assert(sizeof(LayerStack) == 128, "NX809J stock LayerStack size changed");
+#endif
 
 enum PrivacyRegionState {
   kRegionReset,

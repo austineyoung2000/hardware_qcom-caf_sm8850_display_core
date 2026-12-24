@@ -14,6 +14,14 @@ static SDMInterfaceFactoryImpl factory_ = {};
 
 SDMInterfaceFactory *GetSDMInterfaceFactory() { return &factory_; }
 
+#ifdef NX809J_NATIVE_DISPLAY
+// Narrow bridge for the NX809J composer, without changing the SDM factory vtable.
+extern "C" __attribute__((visibility("default"))) int32_t nx809j_ztedisp_dispatch(
+    int32_t transaction, int32_t display, int32_t value) {
+  return factory_.GetConcurrencyMgrInstance()->DispatchZteDisplay(transaction, display, value);
+}
+#endif
+
 // only used by sdm_display, not to be called by clients
 SDMInterfaceFactoryImpl *SDMInterfaceFactoryImpl::GetSDMFactoryInternal() {
   return &factory_;

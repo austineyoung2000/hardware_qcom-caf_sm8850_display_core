@@ -178,6 +178,9 @@ int DRMAtomicReq::Perform(DRMOps opcode, uint32_t obj_id, ...) {
     case DRMOps::CONNECTOR_SET_FRAME_INTERVAL:
     case DRMOps::CONNECTOR_SET_USECASE_IDX:
     case DRMOps::CONNECTOR_SET_EMSYNC_FPS:
+#ifdef NX809J_NATIVE_DISPLAY
+    case DRMOps::CONNECTOR_SET_ZTE_AOD_BL:
+#endif
     case DRMOps::CONNECTOR_SET_PRIVACY_REGIONS: {
       drm_mgr_->GetConnectorMgr()->Perform(opcode, obj_id, drm_atomic_req_, args);
     } break;

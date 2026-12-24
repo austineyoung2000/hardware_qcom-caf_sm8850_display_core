@@ -35,6 +35,9 @@
 
 #include <algorithm>
 #include <bitset>
+#ifdef NX809J_NATIVE_DISPLAY
+#include <cerrno>
+#endif
 #include <core/buffer_allocator.h>
 #include <iterator>
 #include <memory>
@@ -128,6 +131,38 @@ ConcurrencyMgr::~ConcurrencyMgr() {
 int ConcurrencyMgr::GetDisplayIndex(int dpy) {
   return disp_->GetDisplayIndex(dpy);
 }
+
+#ifdef NX809J_NATIVE_DISPLAY
+int32_t ConcurrencyMgr::DispatchZteDisplay(int32_t transaction, int32_t display, int32_t value) {
+  // Transaction 5 is explicitly a no-op in the stock A16 concurrency manager.
+  if (transaction == 5) {
+    return 0;
+  }
+  if (transaction < 1 || transaction > 4 || !is_composer_up_ || !disp_) {
+    return -EINVAL;
+  }
+  const int index = disp_->GetDisplayIndex(display);
+  if (index < 0 || static_cast<Display>(index) >= kNumDisplays) {
+    return -EINVAL;
+  }
+  SCOPE_LOCK(locker_[index]);
+  auto it = sdm_display_.find(static_cast<Display>(index));
+  if (it == sdm_display_.end() || !it->second) {
+    return -ENODEV;
+  }
+  if (transaction == 2) {
+    // The DAL accepts encoded levels 1 through 4; reject overflow/invalid input.
+    if (value < 0 || value > 3) {
+      return -EINVAL;
+    }
+    it->second->SetZteAodBacklight(value);
+  }
+  // Transactions 1, 3 and 4 validate the display but the stock core does not
+  // consume their level/enable arguments. Preserve that behavior, not a new
+  // panel dimming, ACL or game-mode policy.
+  return 0;
+}
+#endif
 
 DisplayError ConcurrencyMgr::CreatePrimaryDisplay() {
   SCOPE_LOCK(primary_display_lock_);

@@ -120,6 +120,9 @@ class ConcurrencyMgr : public SDMDisplaySideBandIntf,
   }
 
   int GetDisplayIndex(int dpy);
+#ifdef NX809J_NATIVE_DISPLAY
+  int32_t DispatchZteDisplay(int32_t transaction, int32_t display, int32_t value);
+#endif
   DisplayError CreatePrimaryDisplay();
 
   ConcurrencyMgr();

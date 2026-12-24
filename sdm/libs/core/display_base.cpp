@@ -3734,6 +3734,9 @@ void DisplayBase::CommitLayerParams(LayerStack *layer_stack) {
   disp_layer_stack_->stack_info.common_info.expected_present_time =
       layer_stack->expected_present_time;
   disp_layer_stack_->stack_info.common_info.frame_interval = layer_stack->frame_interval_ns;
+#ifdef NX809J_NATIVE_DISPLAY
+  disp_layer_stack_->stack_info.common_info.zte_aod_backlight = layer_stack->zte_aod_backlight;
+#endif
 
   return;
 }

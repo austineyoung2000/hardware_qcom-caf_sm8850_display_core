@@ -1026,6 +1026,12 @@ void SDMDisplay::BuildLayerStack() {
 
     layer->layer_id = sdm_layer->GetId();
     layer->layer_name = sdm_layer->GetName();
+#ifdef NX809J_NATIVE_DISPLAY
+    // The stock SDM client only encodes this level for the ZTE AOD surface.
+    if (layer->layer_name.find("SurfaceView[aod](BLAST)") != std::string::npos) {
+      layer_stack_.zte_aod_backlight = static_cast<uint32_t>(zte_aod_backlight_ + 1);
+    }
+#endif
     layer->geometry_changes = sdm_layer->GetGeometryChanges();
     layer_stack_.layers.push_back(layer);
   }

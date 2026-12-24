@@ -288,6 +288,9 @@ enum struct DRMProperty {
   PRIVACY_REGIONS,
   OPLUS_ADFR_MIN_FPS,
 
+#ifdef NX809J_NATIVE_DISPLAY
+  ZTE_AOD_BL,
+#endif
   // Insert above
   MAX
 };

@@ -399,6 +399,14 @@ DisplayError HWPeripheralDRM::Commit(HWLayersInfo *hw_layers_info) {
   drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_FRAME_INTERVAL, token_.conn_id,
                             hw_layers_info->common_info->frame_interval);
 
+#ifdef NX809J_NATIVE_DISPLAY
+  // Stock only submits 0 in ON mode or an encoded 1..4 in DOZE mode.
+  const uint32_t zte_aod_bl = hw_layers_info->common_info->zte_aod_backlight;
+  if ((last_power_mode_ == DRMPowerMode::ON && zte_aod_bl == 0) ||
+      (last_power_mode_ == DRMPowerMode::DOZE && zte_aod_bl >= 1 && zte_aod_bl <= 4)) {
+    drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_ZTE_AOD_BL, token_.conn_id, zte_aod_bl);
+  }
+#endif
   drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_USECASE_IDX, token_.conn_id,
                             hw_layers_info->common_info->flags.only_video_updating);
 

@@ -722,6 +722,10 @@ enum struct DRMOps {
    * Append operations to preserve the existing DRM interface enum values.
    */
   CONNECTOR_SET_OPLUS_ADFR,
+#ifdef NX809J_NATIVE_DISPLAY
+  // Append: never renumber existing operations.
+  CONNECTOR_SET_ZTE_AOD_BL,
+#endif
 };
 
 enum struct DRMRotation {

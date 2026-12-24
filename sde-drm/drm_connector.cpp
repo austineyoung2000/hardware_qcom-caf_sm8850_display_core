@@ -1645,6 +1645,16 @@ void DRMConnector::Perform(DRMOps code, drmModeAtomicReq *req, va_list args) {
       DRM_LOGD("Connector %d: Setting ePT = %" PRId64, obj_id, expected_present_time);
     } break;
 
+#ifdef NX809J_NATIVE_DISPLAY
+    case DRMOps::CONNECTOR_SET_ZTE_AOD_BL: {
+      if (!prop_mgr_.IsPropertyAvailable(DRMProperty::ZTE_AOD_BL)) {
+        return;
+      }
+      uint32_t value = va_arg(args, uint32_t);
+      drmModeAtomicAddProperty(req, obj_id, prop_mgr_.GetPropertyId(DRMProperty::ZTE_AOD_BL), value);
+      DRM_LOGD("Connector %d: Setting ZTE AOD backlight = %u", obj_id, value);
+    } break;
+#endif
     case DRMOps::CONNECTOR_SET_FRAME_INTERVAL: {
       if (!prop_mgr_.IsPropertyAvailable(DRMProperty::FRAME_INTERVAL)) {
         return;

@@ -353,6 +353,9 @@ public:
   virtual DisplayError SetPanelBrightness(float brightness, bool apply_immediately) {
     return kErrorNotSupported;
   }
+#ifdef NX809J_NATIVE_DISPLAY
+  void SetZteAodBacklight(int32_t level) { zte_aod_backlight_ = level; }
+#endif
   virtual DisplayError GetPanelBrightness(float *brightness) {
     return kErrorNotSupported;
   }
@@ -723,6 +726,9 @@ public:
   uint64_t scheduled_dynamic_dsi_clk_ = 0;
   int32_t rgba_split_support_ = 0;
   bool valid_commit_ = false;
+#ifdef NX809J_NATIVE_DISPLAY
+  int32_t zte_aod_backlight_ = 0;
+#endif
 
  private:
   bool CanSkipSdmPrepare(uint32_t *num_types, uint32_t *num_requests);
