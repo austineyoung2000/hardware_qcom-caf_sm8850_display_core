@@ -971,8 +971,18 @@ struct RCLayersInfo {
 
 struct LayerExt {
   std::vector<LayerRect> excl_rects = {};  // list of exclusion rects
+#ifdef NX809J_NATIVE_DISPLAY
+  // Stock libsdmextension allocates LayerExt elements with a 24-byte stride.
+  // Its A16 strategy cannot populate the newer per-layer RGBA split field.
+  static constexpr int32_t rgba_split = 0;
+#else
   int32_t rgba_split = 0;                  // AGBR in order BIT(3) BIT(2) BIT(1) BIT(0)
+#endif
 };
+
+#ifdef NX809J_NATIVE_DISPLAY
+static_assert(sizeof(LayerExt) == 24, "NX809J stock LayerExt stride mismatch");
+#endif
 
 typedef std::tuple<std::string, int32_t, int8_t> FetchResource;
 typedef std::vector<FetchResource> FetchResourceList;
@@ -1223,6 +1233,21 @@ struct HWDisplayAttributes : DisplayConfigVariableInfo {
     return !(operator !=(display_attributes));
   }
 };
+
+#ifdef NX809J_NATIVE_DISPLAY
+// Offsets recovered from the stock NX809J A16 libsdmdal PopulateDisplayAttributes.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+static_assert(sizeof(HWDisplayAttributes) == 104, "NX809J HWDisplayAttributes size mismatch");
+static_assert(__builtin_offsetof(HWDisplayAttributes, fps) == 52, "NX809J fps offset mismatch");
+static_assert(__builtin_offsetof(HWDisplayAttributes, vsync_period_ns) == 56,
+              "NX809J vsync offset mismatch");
+static_assert(__builtin_offsetof(HWDisplayAttributes, topology) == 92,
+              "NX809J topology offset mismatch");
+static_assert(__builtin_offsetof(HWDisplayAttributes, topology_num_split) == 96,
+              "NX809J topology split offset mismatch");
+#pragma clang diagnostic pop
+#endif
 
 struct HWMixerAttributes {
   uint32_t width = 0;                                  // Layer mixer width
