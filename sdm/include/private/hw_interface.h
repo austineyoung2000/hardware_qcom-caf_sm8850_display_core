@@ -198,10 +198,17 @@ class HWInterface {
   virtual bool IsVRRSupported() = 0;
   virtual void DisplayEarlyWakeUp() = 0;
   virtual DisplayError setDriverCommitPath(DriverCommitPath path) = 0;
+#ifndef NX809J_NATIVE_DISPLAY
   virtual uint32_t GetMaxPrivacyRegionsSupported() = 0;
+#endif
 
  protected:
   virtual ~HWInterface() { }
+#ifdef NX809J_NATIVE_DISPLAY
+ public:
+  // Keep the stock HWInterface virtual/destructor prefix intact.
+  virtual uint32_t GetMaxPrivacyRegionsSupported() = 0;
+#endif
 };
 
 }  // namespace sdm

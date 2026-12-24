@@ -1380,8 +1380,15 @@ class DisplayInterface {
 
     @return \link DisplayError \endlink
   */
+#ifdef NX809J_NATIVE_DISPLAY
+  // A16 libsdmextension calls the two-argument virtual at this slot.
+  virtual DisplayError CaptureCwbStockA16(const LayerBuffer &output_buffer, const CwbConfig &config) {
+    return CaptureCwb(output_buffer, config, kCWBClientExternal);
+  }
+#else
   virtual DisplayError CaptureCwb(const LayerBuffer &output_buffer, const CwbConfig &config,
                                   const CWBClient &client) = 0;
+#endif
 
   /*! @brief Method to handle CWB teardown on the display
 
@@ -1416,7 +1423,12 @@ class DisplayInterface {
 
    @return \link DisplayError \endlink
   */
+#ifdef NX809J_NATIVE_DISPLAY
+  // The stock single-config ABI has no index argument; 0 is kDemuraDefaultIdx.
+  virtual DisplayError SetDemuraStateStockA16(int state) { return SetDemuraState(state, 0); }
+#else
   virtual DisplayError SetDemuraState(int state, int demura_idx) = 0;
+#endif
 
   /*! @brief Method to set config for demura feature.
 
@@ -1552,7 +1564,9 @@ class DisplayInterface {
 
    @return \link DisplayError \endlink
   */
+#ifndef NX809J_NATIVE_DISPLAY
   virtual DisplayError GetPanelFeatureConfig(int32_t type, void *data, uint32_t data_size) = 0;
+#endif
 
   /*! @brief Method to enable/disable COPR feature.
 
@@ -1609,6 +1623,7 @@ class DisplayInterface {
 
    @return \link DisplayError \endlink
   */
+#ifndef NX809J_NATIVE_DISPLAY
   virtual DisplayError SetRGBASplit(int32_t split_enable) = 0;
 
   /*! @brief Method to check if dpu dma mode is enabled for display
@@ -1616,9 +1631,27 @@ class DisplayInterface {
     @return \link bool \endlink
   */
   virtual bool IsDpuDmaModeEnabled() = 0;
+#else
+  // These three legacy ZTE virtual slots do not perform hardware changes in A16.
+  // Keep their positions, rather than shifting the stock extension callback ABI.
+  virtual void SetPanelDimMode(bool) {}
+  virtual void SetAclLevel(int) {}
+  virtual void SetGameLimit(int) {}
+#endif
 
  protected:
   virtual ~DisplayInterface() { }
+#ifdef NX809J_NATIVE_DISPLAY
+ public:
+  // Modern RR-only methods follow the complete A16 virtual prefix, including
+  // its destructor entries. Source callers retain the modern signatures.
+  virtual DisplayError CaptureCwb(const LayerBuffer &output_buffer, const CwbConfig &config,
+                                  const CWBClient &client) = 0;
+  virtual DisplayError SetDemuraState(int state, int demura_idx) = 0;
+  virtual DisplayError GetPanelFeatureConfig(int32_t type, void *data, uint32_t data_size) = 0;
+  virtual DisplayError SetRGBASplit(int32_t split_enable) = 0;
+  virtual bool IsDpuDmaModeEnabled() = 0;
+#endif
 };
 
 }  // namespace sdm

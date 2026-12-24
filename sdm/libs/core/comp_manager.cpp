@@ -1211,6 +1211,14 @@ bool CompManager::IsGPUHWAvailable() {
 
 DisplayError CompManager::CanTakeDPUScreenshot(Handle display_ctx) {
   std::lock_guard<std::recursive_mutex> obj(comp_mgr_mutex_);
+#ifdef NX809J_NATIVE_DISPLAY
+  // The stock A16 ResourceImpl vtable ends at GetAIScalerMode. Never call
+  // the new screenshot virtual on that object. CaptureCwb handles its normal
+  // resource checks; kErrorNotSupported skips only the new optional precheck.
+  if (extension_intf_) {
+    return kErrorNotSupported;
+  }
+#endif
   DisplayCompositionContext *display_comp_ctx =
       reinterpret_cast<DisplayCompositionContext *>(display_ctx);
 
