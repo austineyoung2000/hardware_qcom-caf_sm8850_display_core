@@ -282,8 +282,15 @@ struct DisplayConfigGroupInfo {
   uint64_t allowed_mode_switch = 0;
   uint32_t avr_step = 0;  //!< AVR Step fps of the display panel.
   bool fsc_panel = false;       //!< If the display panel is fsd panel
-  uint32_t num_fsc_fields = 0;  //!< Panel's fsc fields if panel is fsc panel
+#ifdef NX809J_NATIVE_DISPLAY
+  // A16 SDM reads fps at byte 52. Keep the new VRR flag in the unused
+  // padding following fsc_panel rather than extending this base class.
   bool allowed_vrr_mode_switch = false;
+#endif
+  uint32_t num_fsc_fields = 0;  //!< Panel's fsc fields if panel is fsc panel
+#ifndef NX809J_NATIVE_DISPLAY
+  bool allowed_vrr_mode_switch = false;
+#endif
 
   bool operator==(const DisplayConfigGroupInfo& info) const {
     return ((x_pixels == info.x_pixels) && (y_pixels == info.y_pixels) && (x_dpi == info.x_dpi) &&
