@@ -577,13 +577,20 @@ struct HWPanelInfo {
   uint32_t qsync_fps = 0;              // Min qsync fps
   bool has_cwb_crop = false;           // CWB Crop support
   bool dpu_ctl_op_sync = false;        // Supports multi-core DPU Interface Sync
+#ifdef NX809J_NATIVE_DISPLAY
+  // A16 libsdm-color expects a 464-byte HWPanelInfo. Store the newer DMA
+  // capability in the existing alignment gap, without moving stock fields.
+  bool dpu_dma_enabled = false;        // DPU dma mode is enabled
+#endif
   HWDMSType dms_type = kDMSVIDDisabled;  // DMS type
   bool ssip_enabled = false;           // SSIP features supported
   bool has_ai_scaler = false;          // AI Scaler feature is enabled
   bool vhm_support = false;            // Video Hybrid Mode support
   bool fsc_panel = false;              // fsd_panel
   uint32_t num_fsc_fields = 0;         // number of fields supported in fsc panel
+#ifndef NX809J_NATIVE_DISPLAY
   bool dpu_dma_enabled = false;        // DPU dma mode is enabled
+#endif
 
   bool operator !=(const HWPanelInfo &panel_info) {
     return ((port != panel_info.port) || (mode != panel_info.mode) ||
@@ -620,6 +627,22 @@ struct HWPanelInfo {
     return !(operator !=(panel_info));
   }
 };
+
+#ifdef NX809J_NATIVE_DISPLAY
+// Offsets measured from the stock A16 SDM binaries and live V5 color ABI.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+static_assert(sizeof(HWPanelInfo) == 464, "NX809J stock HWPanelInfo size mismatch");
+static_assert(__builtin_offsetof(HWPanelInfo, bitclk_rates) == 416,
+              "NX809J stock HWPanelInfo bitclk_rates offset mismatch");
+static_assert(__builtin_offsetof(HWPanelInfo, dpu_dma_enabled) == 450,
+              "NX809J DMA flag must stay in the stock alignment gap");
+static_assert(__builtin_offsetof(HWPanelInfo, dms_type) == 452,
+              "NX809J stock HWPanelInfo dms_type offset mismatch");
+static_assert(__builtin_offsetof(HWPanelInfo, num_fsc_fields) == 460,
+              "NX809J stock HWPanelInfo num_fsc_fields offset mismatch");
+#pragma clang diagnostic pop
+#endif
 
 struct HWSessionConfig {
   LayerRect src_rect {};

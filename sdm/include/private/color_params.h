@@ -233,6 +233,26 @@ struct PPHWAttributes : HWResourceInfo, HWPanelInfo, DisplayConfigVariableInfo {
            DppsControlInterface *dpps_intf);
 };
 
+#ifdef NX809J_NATIVE_DISPLAY
+// The stock proprietary color library reads this structure directly. In the
+// old V5 layout the version array was eight bytes late, so the library could
+// read another PP feature's version instead of the requested dither version.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+static_assert(sizeof(HWResourceInfo) == 664, "NX809J color resource ABI mismatch");
+static_assert(sizeof(DisplayConfigVariableInfo) == 72, "NX809J color display ABI mismatch");
+static_assert(sizeof(PPHWAttributes) == 1512, "NX809J stock color attributes size mismatch");
+static_assert(__builtin_offsetof(PPHWAttributes, panel_name) == 1200,
+              "NX809J stock color panel name offset mismatch");
+static_assert(__builtin_offsetof(PPHWAttributes, version) == 1456,
+              "NX809J stock color feature version offset mismatch");
+static_assert(__builtin_offsetof(PPHWAttributes, dpps_intf) == 1496,
+              "NX809J stock color DPPS interface offset mismatch");
+static_assert(__builtin_offsetof(PPHWAttributes, max_brightness) == 1504,
+              "NX809J stock color max brightness offset mismatch");
+#pragma clang diagnostic pop
+#endif
+
 struct PPDisplayAPIPayload {
   bool own_payload = false;  // to indicate if *payload is owned by this or just a reference.
   uint32_t size = 0;
