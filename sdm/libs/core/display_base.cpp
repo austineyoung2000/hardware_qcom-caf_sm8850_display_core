@@ -1388,6 +1388,45 @@ DisplayError DisplayBase::PrepareRC(LayerStack *layer_stack) {
   int ret = -1;
   LayerStackInfo &stack_info = disp_layer_stack_->stack_info;
   stack_info.spr_enable = spr_enable_;
+#ifdef NX809J_NATIVE_DISPLAY
+  // Only NX809J's internal High mode uses this V6 policy. Max, other
+  // geometries, virtual/external displays and non-NX builds use V5 as-is.
+  const bool nx809j_scaled_rc = IsPrimaryDisplayLocked() &&
+      client_ctx_.fb_config.x_pixels == 1064 && client_ctx_.fb_config.y_pixels == 2352 &&
+      client_ctx_.mixer_attributes.width == 1216 && client_ctx_.mixer_attributes.height == 2688 &&
+      ((client_ctx_.display_attributes.x_pixels == 1216 &&
+        client_ctx_.display_attributes.y_pixels == 2688) ||
+       (client_ctx_.display_attributes.x_pixels == 1064 &&
+        client_ctx_.display_attributes.y_pixels == 2352)) &&
+      !enable_win_rect_mask_;
+  // A different mask layer set immediately allows a new stock attempt.
+  uint64_t nx809j_mask_signature = 0;
+  if (nx809j_scaled_rc) {
+    for (const auto &layer : layer_stack->layers) {
+      if (layer->input_buffer.flags.mask_layer) {
+        nx809j_mask_signature ^= static_cast<uint64_t>(layer->layer_id) ^ 0x9e3779b97f4a7c15ULL;
+      }
+    }
+  }
+  if (!nx809j_rc_retry_.ShouldTry(nx809j_scaled_rc, nx809j_mask_signature,
+                                 Nx809jRcRetry::Clock::now())) {
+    // A stock Prepare failure already took the unaccelerated mask path.
+    // Preserve every mask layer for normal GPU/SDE composition; never
+    // drop a layer, fabricate a mask blob or claim hardware handled it.
+    rc_config_enable_ = false;
+    stack_info.rc_config = false;
+    rc_info_ = {};
+    for (auto &layer : layer_stack->layers) {
+      if (layer->input_buffer.flags.mask_layer) {
+        layer->request.flags.rc = false;
+        rc_info_.mask_layer_idx.push_back(UINT32(layer->layer_id));
+      }
+    }
+    stack_info.rc_layers_info = rc_info_;
+    rc_prepared_ = true;
+    return kErrorNone;
+  }
+#endif
   DLOGI_IF(kTagDisplay, "Display resolution: %dx%d", client_ctx_.display_attributes.x_pixels,
            client_ctx_.display_attributes.y_pixels);
   if (rc_cached_res_width_ != client_ctx_.display_attributes.x_pixels) {
@@ -1517,7 +1556,13 @@ DisplayError DisplayBase::PrepareRC(LayerStack *layer_stack) {
   stack_info.rc_layers_info.mask_layer_idx.clear();
   stack_info.rc_layers_info.rc_hw_layer_idx.clear();
 
+#ifdef NX809J_NATIVE_DISPLAY
+  const bool nx809j_was_accelerated = rc_config_enable_ && !rc_info_.rc_hw_layer_idx.empty();
+#endif
   ret = rc_core_->ProcessOps(kRCFeaturePrepare, in, &out);
+#ifdef NX809J_NATIVE_DISPLAY
+  const bool nx809j_prepare_failed = ret != 0;
+#endif
   if (!ret) {
     DLOGD_IF(kTagDisplay, "RC top_height = %d, RC bot_height = %d", rc_out_config->top_height,
              rc_out_config->bottom_height);
@@ -1583,6 +1628,31 @@ DisplayError DisplayBase::PrepareRC(LayerStack *layer_stack) {
     }
   }
 
+#ifdef NX809J_NATIVE_DISPLAY
+  // A dirty/handled mask or successful preparation must never be throttled.
+  // The plugin owns hardware mask generation and its disable transaction.
+  // Retry the original path periodically and immediately after a mode or
+  // mask-layer change, so recoverable stock hardware masking can return.
+  const bool nx809j_fallback = nx809j_scaled_rc && nx809j_prepare_failed &&
+      !rc_config_enable_ && rc_info_.rc_hw_layer_idx.empty() &&
+      (*mask_status).rc_mask_state == kStatusIgnore;
+  if (nx809j_fallback) {
+    stack_info.rc_config = false;
+    for (auto &layer : layer_stack->layers) {
+      if (layer->input_buffer.flags.mask_layer) {
+        layer->request.flags.rc = false;
+      }
+    }
+    if (nx809j_was_accelerated) {
+      // SurfaceFlinger must restore normal composition if RC handled a layer.
+      error = kErrorNeedsValidate;
+    }
+  }
+  if (nx809j_rc_retry_.Record(nx809j_scaled_rc, nx809j_fallback,
+                             Nx809jRcRetry::Clock::now())) {
+    DLOGI("NX809J V6: stock RC unavailable in High mode; retained composition mask, retrying");
+  }
+#endif
   rc_prepared_ = true;
 
   return error;
@@ -3572,6 +3642,12 @@ DisplayError DisplayBase::SetFrameBufferConfig(const DisplayConfigVariableInfo &
     default_clock_hz_.at(qos_data.first) = qos_data.second.clock_hz;
   }
 
+#ifdef NX809J_NATIVE_DISPLAY
+  if (client_ctx_.fb_config.x_pixels != client_ctx.fb_config.x_pixels ||
+      client_ctx_.fb_config.y_pixels != client_ctx.fb_config.y_pixels) {
+    nx809j_rc_retry_.Reset();
+  }
+#endif
   client_ctx_ = client_ctx;
   device_ctx_ = device_ctx;
 

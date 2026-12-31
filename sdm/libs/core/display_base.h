@@ -59,6 +59,9 @@
 #include "color_manager.h"
 #include "dpu_core_factory.h"
 #include "dpu_core_mux.h"
+#ifdef NX809J_NATIVE_DISPLAY
+#include "nx809j_rc_retry.h"
+#endif
 
 using aiqe::GetABCFeatureFactIntf;
 
@@ -586,6 +589,9 @@ class DisplayBase : public DisplayInterface, public CompManagerEventHandler {
   unsigned int rc_cached_fb_height_ = 0;
   std::unique_ptr<RCIntf> rc_core_ = nullptr;
   bool rc_prepared_ = false;  // Used to avoid calling into RC core b/w Prepare and PrePrepare
+#ifdef NX809J_NATIVE_DISPLAY
+  Nx809jRcRetry nx809j_rc_retry_;
+#endif
   bool mmrm_updated_ = false;
   uint32_t mmrm_requested_clk_ = 0;
   static bool primary_active_;
