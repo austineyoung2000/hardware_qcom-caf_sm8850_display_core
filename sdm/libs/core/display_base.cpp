@@ -1633,11 +1633,14 @@ DisplayError DisplayBase::PrepareRC(LayerStack *layer_stack) {
   // The plugin owns hardware mask generation and its disable transaction.
   // Retry the original path periodically and immediately after a mode or
   // mask-layer change, so recoverable stock hardware masking can return.
-  const bool nx809j_fallback = nx809j_scaled_rc && nx809j_prepare_failed &&
+  // A failed post-prepare is not proof that hardware cleanup finished;
+  // keep the complete stock recovery path in that case as well.
+  const bool nx809j_fallback = nx809j_scaled_rc && nx809j_prepare_failed && !ret &&
       !rc_config_enable_ && rc_info_.rc_hw_layer_idx.empty() &&
       (*mask_status).rc_mask_state == kStatusIgnore;
   if (nx809j_fallback) {
     stack_info.rc_config = false;
+    stack_info.rc_layers_info = rc_info_;
     for (auto &layer : layer_stack->layers) {
       if (layer->input_buffer.flags.mask_layer) {
         layer->request.flags.rc = false;
